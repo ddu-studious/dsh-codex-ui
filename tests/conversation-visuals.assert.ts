@@ -6,7 +6,9 @@ const sidebar = readFileSync(new URL('../src/client/CodexSidebar.tsx', import.me
 const navigator = readFileSync(new URL('../src/client/TurnNavigator.tsx', import.meta.url), 'utf8')
 const client = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8')
 
-assert.match(sidebar, /--dsh-chat-content-width:800px/, '会话内容列必须使用更宽的 Codex 阅读宽度')
+assert.match(sidebar, /\[data-conversation-scroll\]\{--dsh-composer-side-clearance:24px\}/, '当前宿主必须继承可拖拽的会话列宽，不能在滚动层重新写死')
+assert.match(sidebar, /\[data-phase\]:not\(:has\(>\[data-width-handle\]\)\)>\[data-conversation-scroll\]\{--dsh-chat-content-width:800px/, '没有宽度手柄的旧宿主仍须使用 Codex 阅读宽度')
+assert.match(sidebar, /\[data-turn-process-hidden\]\[hidden="until-found"\]\{contain-intrinsic-size:0 0!important;height:0!important/, '折叠的工具过程不得保留固有高度并制造大块空白')
 assert.match(sidebar, /\[data-composer-card\]\{min-height:96px/, '空输入卡片高度必须介于过矮和过高之间')
 assert.match(sidebar, /\[data-input-mirror\]\{min-height:44px/, '空输入镜像高度必须接近 Codex 单行区')
 assert.match(client, /conversation\.session\.header\.utilities/, '轮次导航必须挂在原生会话扩展位')

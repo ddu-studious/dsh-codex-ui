@@ -26,7 +26,8 @@ assert.match(bubbles, /text-overflow:ellipsis/, '过长标题必须单行省略'
 assert.doesNotMatch(bubbles, /innerText/, '读取气泡文本必须用 textContent，避免强制布局回流')
 assert.match(header, /decorateUserBubbles/, '会话观察必须同时改用户气泡')
 assert.match(header, /ensureUserBubbleStyle/, '用户卡片样式必须随会话顶栏一起注入')
-assert.match(visuals, /--dsh-chat-content-width:800px/, '会话列宽必须继续使用 Codex 阅读宽度')
+assert.match(visuals, /\[data-phase\]:not\(:has\(>\[data-width-handle\]\)\)>\[data-conversation-scroll\]\{--dsh-chat-content-width:800px/, '旧宿主会话列必须继续使用 Codex 阅读宽度')
+assert.doesNotMatch(visuals, /\n\[data-conversation-scroll\]\{--dsh-chat-content-width:800px/, '当前宿主的会话滚动层不得覆盖拖拽宽度')
 
 /** 行为验证：纯文本气泡替换、富文本/空文本回退。 */
 {

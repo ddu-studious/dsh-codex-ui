@@ -12,6 +12,11 @@ This changelog records recent releases of DSH Codex UI and its one-click install
 - Merged the terminal-entry foundation from the original PR #6 and replaced the external-terminal action with a docked PTY that reserves conversation layout space, including live input/output, draggable height, fit-to-panel sizing, `` Ctrl+` ``, retained hidden sessions, and explicit termination.
 - The terminal entry appears only when our DSH Desktop fork advertises `embeddedSessionTerminal`.
 
+### Fixed
+
+- Restored live conversation-width resizing by inheriting the current DSH host's drag-controlled width; the fixed 800px reading width remains only as a fallback for older hosts without resize handles.
+- Prevented collapsed completed-turn process nodes from retaining a cached intrinsic height and leaving a large blank region above the final answer.
+
 ### Safety
 
 - Codex UI never accepts a working directory or startup command. DSH Desktop resolves the directory from the live session, while interaction uses only opaque terminal ids and bounded same-origin operations.
