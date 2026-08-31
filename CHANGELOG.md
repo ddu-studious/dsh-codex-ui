@@ -9,7 +9,7 @@ This changelog records recent releases of DSH Codex UI and its one-click install
 ### Added
 
 - Merged the original PR #5: the sidebar now reuses the host workspace background token in light and dark themes.
-- Merged the terminal-entry foundation from the original PR #6 and replaced the external-terminal action with an in-app PTY, including live input/output, fit-to-panel sizing, `` Ctrl+` ``, retained hidden sessions, and explicit termination.
+- Merged the terminal-entry foundation from the original PR #6 and replaced the external-terminal action with a docked PTY that reserves conversation layout space, including live input/output, draggable height, fit-to-panel sizing, `` Ctrl+` ``, retained hidden sessions, and explicit termination.
 - The terminal entry appears only when our DSH Desktop fork advertises `embeddedSessionTerminal`.
 
 ### Safety

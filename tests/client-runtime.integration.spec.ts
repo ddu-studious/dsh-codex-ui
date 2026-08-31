@@ -32,6 +32,7 @@ afterEach(async () => { await runtime?.dispose() })
 
 test('会话终端按钮在应用内展开面板，并在连接失败时提供可见反馈', async () => {
   const container = document.createElement('div')
+  container.dataset.phase = 'active'
   document.body.appendChild(container)
   const root = createRoot(container)
   const terminal = {
@@ -53,6 +54,8 @@ test('会话终端按钮在应用内展开面板，并在连接失败时提供�
     await act(async () => { button?.click(); await Promise.resolve(); await Promise.resolve() })
 
     expect(document.querySelector('.dcu-terminal-panel')).not.toBeNull()
+    expect(container.classList.contains('dcu-terminal-docked')).toBe(true)
+    expect(container.style.getPropertyValue('--dcu-terminal-dock-height')).toMatch(/^[0-9]+px$/u)
     expect(terminal.openSessionTerminal).toHaveBeenCalledWith('session-current', 80, 24)
     await vi.waitFor(() => {
       expect(document.querySelector('.dcu-terminal-state')?.textContent).toBe('terminal.failed')

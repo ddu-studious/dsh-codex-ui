@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
@@ -40,13 +40,15 @@ const stylesheet = `
 .dcu-session-terminal-button{display:grid;width:32px;height:32px;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:background-color .16s ease,color .16s ease}
 .dcu-session-terminal-button:hover,.dcu-session-terminal-button[data-open=true]{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
 .dcu-session-terminal-button:focus-visible{outline:2px solid var(--dsw-alias-button-info-fill);outline-offset:1px}
-.dcu-terminal-panel{position:fixed;z-index:10010;left:var(--dcu-terminal-left,72px);right:12px;bottom:12px;display:flex;min-width:420px;min-height:220px;height:min(42vh,430px);max-height:calc(100vh - 92px);resize:vertical;overflow:hidden;flex-direction:column;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:#111413;box-shadow:var(--dsw-shadow-lv4),0 18px 56px rgba(0,0,0,.34);color:#d6dad8;-webkit-app-region:no-drag}
+.dcu-terminal-docked{box-sizing:border-box!important;padding-bottom:var(--dcu-terminal-dock-height)!important}
+.dcu-terminal-panel{position:fixed;z-index:10010;display:flex;min-width:0;min-height:220px;max-height:calc(100vh - 140px);overflow:hidden;flex-direction:column;border-top:1px solid var(--dsw-alias-border-l2);background:#111413;box-shadow:0 -10px 28px rgba(0,0,0,.12);color:#d6dad8;-webkit-app-region:no-drag}
+.dcu-terminal-resize-handle{position:absolute;z-index:2;top:0;right:0;left:0;height:7px;cursor:ns-resize;touch-action:none}.dcu-terminal-resize-handle:after{position:absolute;top:0;right:0;left:0;height:1px;background:transparent;content:""}.dcu-terminal-resize-handle:hover:after{background:var(--dsw-alias-state-business-primary)}
 .dcu-terminal-header{display:flex;flex:none;align-items:center;gap:8px;height:36px;padding:0 8px 0 12px;border-bottom:1px solid rgba(255,255,255,.09);background:#191d1b;font:12px/18px var(--dsw-font-family)}
 .dcu-terminal-title{overflow:hidden;min-width:0;color:#d6dad8;font-weight:600;text-overflow:ellipsis;white-space:nowrap}.dcu-terminal-meta{color:#7f8985}.dcu-terminal-spacer{flex:1}.dcu-terminal-state{overflow:hidden;max-width:220px;color:#9aa39f;text-overflow:ellipsis;white-space:nowrap}.dcu-terminal-state[data-error=true]{color:#ff8585}
 .dcu-terminal-control{display:grid;width:26px;height:26px;place-items:center;border:0;border-radius:6px;background:transparent;color:#9aa39f;cursor:pointer}.dcu-terminal-control:hover{background:rgba(255,255,255,.08);color:#f3f5f4}.dcu-terminal-control:disabled{cursor:default;opacity:.45}
 .dcu-terminal-host{position:relative;min-height:0;flex:1;padding:8px 8px 6px;background:#111413}.dcu-terminal-host>.xterm{height:100%}
 .dcu-terminal-host .xterm{position:relative;cursor:text;user-select:none;-webkit-user-select:none}.dcu-terminal-host .xterm.focus,.dcu-terminal-host .xterm:focus{outline:none}.dcu-terminal-host .xterm-helpers{position:absolute;z-index:5;top:0}.dcu-terminal-host .xterm-helper-textarea{position:absolute;z-index:-5;top:0;left:-9999em;width:0;height:0;margin:0;padding:0;overflow:hidden;border:0;opacity:0;resize:none;white-space:nowrap}.dcu-terminal-host .composition-view{position:absolute;z-index:1;display:none;background:#000;color:#fff;white-space:nowrap}.dcu-terminal-host .composition-view.active{display:block}.dcu-terminal-host .xterm-viewport{position:absolute;inset:0;overflow-y:scroll;background:#111413;cursor:default}.dcu-terminal-host .xterm-screen{position:relative}.dcu-terminal-host .xterm-screen canvas{position:absolute;top:0;left:0}.dcu-terminal-host .xterm-char-measure-element{position:absolute;top:0;left:-9999em;display:inline-block;visibility:hidden;line-height:normal}.dcu-terminal-host .xterm-accessibility:not(.debug),.dcu-terminal-host .xterm-message{position:absolute;z-index:10;inset:0;color:transparent;pointer-events:none}.dcu-terminal-host .xterm-accessibility-tree{font-family:monospace;white-space:pre;user-select:text}.dcu-terminal-host .xterm-accessibility-tree>div{width:fit-content;transform-origin:left}.dcu-terminal-host .live-region{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-@media (max-width:720px){.dcu-terminal-panel{left:8px;right:8px;bottom:8px;min-width:0;height:48vh}}
+@media (max-width:720px){.dcu-terminal-panel{min-height:180px}}
 @media (prefers-reduced-motion:reduce){.dcu-session-terminal-button{transition:none}}
 `
 
@@ -62,11 +64,6 @@ function CloseIcon() {
   return <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="m3 3 8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
 }
 
-function terminalLeft(): number {
-  const sidebar = document.querySelector<HTMLElement>('.dcu-root')
-  return sidebar === null ? 72 : Math.round(sidebar.getBoundingClientRect().right) + 12
-}
-
 function boundedGrid(terminal: Terminal): { cols: number; rows: number } {
   return {
     cols: Math.max(20, Math.min(500, terminal.cols)),
@@ -76,23 +73,39 @@ function boundedGrid(terminal: Terminal): { cols: number; rows: number } {
 
 type PanelState = 'starting' | 'running' | 'exited' | 'failed'
 
-function DesktopTerminalPanel({ sessionId, terminal: service, t, onHide }: DesktopTerminalButtonProps & { onHide: () => void }) {
+function DesktopTerminalPanel({ sessionId, terminal: service, t, onHide, conversationRoot }: DesktopTerminalButtonProps & { onHide: () => void; conversationRoot: HTMLElement }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const terminalIdRef = useRef<string>()
   const [panelState, setPanelState] = useState<PanelState>('starting')
   const [pid, setPid] = useState<number>()
   const [error, setError] = useState(false)
-  const [left, setLeft] = useState(terminalLeft)
+  const [height, setHeight] = useState(() => Math.round(Math.min(430, Math.max(260, window.innerHeight * 0.38))))
+  const [bounds, setBounds] = useState(() => ({ left: 0, width: window.innerWidth, bottom: 0 }))
 
   useEffect(() => {
-    const sidebar = document.querySelector<HTMLElement>('.dcu-root')
-    const update = (): void => { setLeft(terminalLeft()) }
+    const update = (): void => {
+      const rect = conversationRoot.getBoundingClientRect()
+      setBounds({
+        left: Math.round(rect.left),
+        width: Math.round(rect.width),
+        bottom: Math.max(0, Math.round(window.innerHeight - rect.bottom)),
+      })
+    }
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update)
-    if (sidebar !== null) observer?.observe(sidebar)
+    observer?.observe(conversationRoot)
     window.addEventListener('resize', update)
     update()
     return () => { observer?.disconnect(); window.removeEventListener('resize', update) }
-  }, [])
+  }, [conversationRoot])
+
+  useEffect(() => {
+    conversationRoot.classList.add('dcu-terminal-docked')
+    conversationRoot.style.setProperty('--dcu-terminal-dock-height', `${height}px`)
+    return () => {
+      conversationRoot.classList.remove('dcu-terminal-docked')
+      conversationRoot.style.removeProperty('--dcu-terminal-dock-height')
+    }
+  }, [conversationRoot, height])
 
   useEffect(() => {
     const host = hostRef.current
@@ -195,9 +208,28 @@ function DesktopTerminalPanel({ sessionId, terminal: service, t, onHide }: Deskt
       : panelState === 'running'
         ? t('terminal.running')
         : t('terminal.stopped')
-  const style = { '--dcu-terminal-left': `${left}px` } as CSSProperties
-  return createPortal(<section className="dcu-terminal-panel" style={style} role="region" aria-label={t('terminal.panel')}>
+  const beginResize = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    event.preventDefault()
+    const startY = event.clientY
+    const startHeight = height
+    const move = (next: PointerEvent): void => {
+      const maximum = Math.max(220, window.innerHeight - 140)
+      setHeight(Math.max(220, Math.min(maximum, startHeight + startY - next.clientY)))
+    }
+    const finish = (): void => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', finish)
+      window.removeEventListener('pointercancel', finish)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', finish, { once: true })
+    window.addEventListener('pointercancel', finish, { once: true })
+  }
+
+  const panelStyle = { left: bounds.left, width: bounds.width, bottom: bounds.bottom, height } as CSSProperties
+  return createPortal(<section className="dcu-terminal-panel" style={panelStyle} role="region" aria-label={t('terminal.panel')}>
     <style>{stylesheet}</style>
+    <div className="dcu-terminal-resize-handle" role="separator" aria-orientation="horizontal" aria-label={t('terminal.resize')} onPointerDown={beginResize} />
     <header className="dcu-terminal-header"><span className="dcu-terminal-title">{t('terminal.title')}</span>{pid !== undefined && <span className="dcu-terminal-meta">PID {pid}</span>}<span className="dcu-terminal-spacer" /><span className="dcu-terminal-state" data-error={error || undefined}>{stateLabel}</span><button className="dcu-terminal-control" type="button" title={t('terminal.stop')} aria-label={t('terminal.stop')} disabled={panelState !== 'running'} onClick={stop}><StopIcon /></button><button className="dcu-terminal-control" type="button" title={t('terminal.hide')} aria-label={t('terminal.hide')} onClick={onHide}><CloseIcon /></button></header>
     <div ref={hostRef} className="dcu-terminal-host" />
   </section>, document.body)
@@ -206,8 +238,19 @@ function DesktopTerminalPanel({ sessionId, terminal: service, t, onHide }: Deskt
 /** Codex-style header action that toggles a session-scoped terminal inside the app. */
 export function DesktopTerminalButton(props: DesktopTerminalButtonProps) {
   const { t } = props
+  const anchorRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
+  const [conversationRoot, setConversationRoot] = useState<HTMLElement>()
   const label = open ? t('terminal.hide') : t('terminal.open')
+
+  useEffect(() => {
+    if (!open) {
+      setConversationRoot(undefined)
+      return
+    }
+    const root = anchorRef.current?.closest<HTMLElement>('[data-phase]')
+    if (root !== null && root !== undefined) setConversationRoot(root)
+  }, [open])
 
   useEffect(() => {
     const toggle = (event: KeyboardEvent): void => {
@@ -219,5 +262,5 @@ export function DesktopTerminalButton(props: DesktopTerminalButtonProps) {
     return () => { window.removeEventListener('keydown', toggle) }
   }, [])
 
-  return <div className="dcu-session-terminal"><style>{stylesheet}</style><button type="button" className="dcu-session-terminal-button" aria-label={label} title={`${label} (Ctrl+\`)`} data-open={open || undefined} onClick={() => { setOpen(value => !value) }}><TerminalIcon /></button>{open && <DesktopTerminalPanel {...props} onHide={() => { setOpen(false) }} />}</div>
+  return <div ref={anchorRef} className="dcu-session-terminal"><style>{stylesheet}</style><button type="button" className="dcu-session-terminal-button" aria-label={label} title={`${label} (Ctrl+\`)`} data-open={open || undefined} onClick={() => { setOpen(value => !value) }}><TerminalIcon /></button>{open && conversationRoot !== undefined && <DesktopTerminalPanel {...props} conversationRoot={conversationRoot} onHide={() => { setOpen(false) }} />}</div>
 }

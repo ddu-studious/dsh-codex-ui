@@ -143,6 +143,7 @@ export const zh = {
   'terminal.running': '运行中',
   'terminal.stopped': '已停止',
   'terminal.stop': '终止终端会话',
+  'terminal.resize': '调整终端高度',
   'terminal.exited': '终端已退出：{code}',
   'terminal.failed': '无法连接内置终端',
 } as const
@@ -287,6 +288,7 @@ export const en: Record<keyof typeof zh, string> = {
   'terminal.running': 'Running',
   'terminal.stopped': 'Stopped',
   'terminal.stop': 'Terminate terminal session',
+  'terminal.resize': 'Resize terminal height',
   'terminal.exited': 'Terminal exited: {code}',
   'terminal.failed': 'Could not connect to the integrated terminal',
 }

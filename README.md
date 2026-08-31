@@ -29,7 +29,7 @@
 - List workspaces and conversations with expand/collapse, drag reorder, project pinning, unread dots, and running-state indicators.
 - Add project and conversation menus for rename, pin, unread, archive, fork, open folder, copy, and delete.
 - Restyle the conversation column and composer card, and add a compact turn navigator on the current session.
-- Expand a real PTY inside the current conversation when our DSH Desktop fork advertises `embeddedSessionTerminal`; ordinary browsers and older Desktop generations do not show it.
+- Split the current conversation into chat plus a bottom PTY when our DSH Desktop fork advertises `embeddedSessionTerminal`; the dock reserves layout space instead of covering content and its top edge is resizable.
 - Show companion-plugin status in **Settings → About**, and install the missing pieces from npm.
 
 ## Screenshots
@@ -122,7 +122,7 @@ Open DSH Web. The left navigation is rendered by this plugin.
 | Pin a workspace | Drag it into **Pinned**, or use **Pin project** in the project menu. |
 | Manage a conversation | Open the conversation menu to rename, pin, mark unread, archive, fork, copy, or delete. |
 | Jump between turns | Use the turn marks on the left of the current conversation. |
-| Open the workspace terminal | Click the terminal button on the right side of the conversation header, or press `` Ctrl+` ``, to expand the current workspace PTY inside the app. |
+| Open the workspace terminal | Click the terminal button or press `` Ctrl+` `` to shorten the chat viewport and dock the current workspace PTY below it; drag the terminal's top edge to resize it. |
 | Inspect connectors | Open **Settings → Connectors**. Addresses, commands, and credentials are never shown. |
 | Check companion plugins | Open **Settings → About** to install or update individual companion plugins. |
 
