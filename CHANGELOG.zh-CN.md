@@ -8,11 +8,13 @@
 
 ### 新增
 
-- 在会话标题栏增加 Codex 风格终端按钮；仅当新版 DSH Desktop 明确提供 `sessionTerminal` capability 时显示，并通过公开的 `desktopWindow.openSessionTerminal(sessionId)` 操作打开当前工作区。
+- 合并原 PR #5：侧边栏复用宿主工作区背景变量，消除浅色和暗色主题下的底色断层。
+- 合并原 PR #6 的终端入口基础，并改造成应用内 PTY：支持实时输入输出、尺寸自适应、`` Ctrl+` ``、收起后保留和显式终止。
+- 终端入口仅在自有 DSH Desktop fork 提供 `embeddedSessionTerminal` capability 时显示。
 
 ### 安全性
 
-- Codex UI 只传会话 ID，不接收或发送工作目录与命令；具体目录由 DSH Desktop Host 从 live session 中解析。
+- Codex UI 不接收工作目录或启动命令；具体目录由 DSH Desktop Host 从 live session 中解析，交互只使用不透明 terminal ID 和受限同源接口。
 
 ## 0.2.94 — 2026-08-30
 

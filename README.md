@@ -20,6 +20,8 @@
 
 > DSH Codex UI is a community-maintained DeepSeek Harness (DSH) plugin, not an official DeepSeek AI product. It uses public DSH slots only and does not modify host source code or conversation data.
 
+> This repository is the experimental `ddu-studious` fork. The npm badges still refer to the upstream release; the integrated terminal below requires the matching `ddu-studious/dsh-desktop` fork.
+
 ## Features
 
 - Replace the default sidebar through the official `sidebar` slot and keep `sidebar.workspaces`, `sidebar.settings`, and `sidebar.footer.action`.
@@ -27,7 +29,7 @@
 - List workspaces and conversations with expand/collapse, drag reorder, project pinning, unread dots, and running-state indicators.
 - Add project and conversation menus for rename, pin, unread, archive, fork, open folder, copy, and delete.
 - Restyle the conversation column and composer card, and add a compact turn navigator on the current session.
-- Add a current-workspace terminal button when DSH Desktop advertises the `sessionTerminal` capability; ordinary browsers and older Desktop generations do not show it.
+- Expand a real PTY inside the current conversation when our DSH Desktop fork advertises `embeddedSessionTerminal`; ordinary browsers and older Desktop generations do not show it.
 - Show companion-plugin status in **Settings → About**, and install the missing pieces from npm.
 
 ## Screenshots
@@ -93,23 +95,20 @@ dsh --profile web --dump-config
 
 The plugin takes over the default sidebar through `cordis.patch.yml`. Uninstalling restores the default sidebar.
 
-### Install from source
+### Install this fork
 
-Use this for debugging or unpublished changes. The cloned directory becomes the plugin source path:
+This fork is not published to npm. Install the local source into the Desktop profile:
 
-```powershell
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$OutputEncoding = [System.Text.Encoding]::UTF8
-Set-Location D:\Repository\deepseek-harness-plugin
-git clone https://github.com/MichengAI/dsh-codex-ui.git
-Set-Location .\dsh-codex-ui
-pnpm install --frozen-lockfile
-pnpm build
-dsh plugin --profile web add .
-dsh --profile web --dump-config
+```bash
+git clone https://github.com/ddu-studious/dsh-codex-ui.git
+cd dsh-codex-ui
+corepack pnpm install --frozen-lockfile
+corepack pnpm build
+dsh plugin --profile desktop add "$PWD"
+dsh --profile desktop --dump-config
 ```
 
-Restart DSH Web and hard-refresh the browser. Do not copy `dist` manually; local installation reads both package metadata and `cordis.patch.yml`.
+Restart our DSH Desktop build. Do not copy `dist` manually; local installation reads both package metadata and `cordis.patch.yml`.
 
 ## Usage
 
@@ -123,7 +122,7 @@ Open DSH Web. The left navigation is rendered by this plugin.
 | Pin a workspace | Drag it into **Pinned**, or use **Pin project** in the project menu. |
 | Manage a conversation | Open the conversation menu to rename, pin, mark unread, archive, fork, copy, or delete. |
 | Jump between turns | Use the turn marks on the left of the current conversation. |
-| Open the workspace terminal | In a supported DSH Desktop generation, click the terminal button on the right side of the conversation header. |
+| Open the workspace terminal | Click the terminal button on the right side of the conversation header, or press `` Ctrl+` ``, to expand the current workspace PTY inside the app. |
 | Inspect connectors | Open **Settings → Connectors**. Addresses, commands, and credentials are never shown. |
 | Check companion plugins | Open **Settings → About** to install or update individual companion plugins. |
 
@@ -139,7 +138,8 @@ Deleting a workspace registration does not delete its folder or conversation rec
 | Conversation records | DSH host services | Unchanged by this plugin |
 
 - The plugin uses only public DSH slots and services.
-- The terminal button passes only a session id to the public `desktopWindow.openSessionTerminal(sessionId)` action. Desktop Host resolves the workspace and accepts no path or command.
+- The UI sends only the session id, PTY dimensions, terminal input, and an opaque terminal id. Desktop Host resolves the live-session workspace; the renderer cannot submit a path or startup command.
+- PTY traffic stays on Desktop's authenticated same-origin private API. Hiding the panel retains the session terminal; only the explicit stop action terminates it.
 - It does not modify host source code or the conversation data model.
 - Permanent deletion of archived conversations is provided by `@michengai/dsh-archive-manager`.
 - The Connectors directory never exposes addresses, commands, or credentials.

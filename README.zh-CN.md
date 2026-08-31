@@ -20,6 +20,8 @@
 
 > DSH Codex UI 是社区维护的 DeepSeek Harness（DSH）插件，并非 DeepSeek AI 官方产品。它只使用 DSH 公开插槽，不修改宿主源码或会话数据。
 
+> 本仓库是 `ddu-studious` 的实验性 fork。npm 徽章仍指向原作者发布版；下述内置终端需要同时使用配套的 `ddu-studious/dsh-desktop` fork。
+
 ## 功能概览
 
 - 通过官方 `sidebar` 插槽替换默认侧栏，并保留 `sidebar.workspaces`、`sidebar.settings` 和 `sidebar.footer.action`。
@@ -27,7 +29,7 @@
 - 工作区与会话支持展开折叠、拖拽排序、项目置顶、未读圆点和运行状态。
 - 项目和会话菜单支持重命名、置顶、未读、归档、派生、打开目录、复制和删除。
 - 调整会话列与输入卡片视觉，并为当前会话提供紧凑轮次导航。
-- 在支持 `sessionTerminal` capability 的 DSH Desktop 中，为当前会话提供工作区终端按钮；普通浏览器与旧版 Desktop 不显示。
+- 在支持 `embeddedSessionTerminal` capability 的自有 DSH Desktop fork 中，直接在当前会话底部展开 PTY 终端；普通浏览器与旧版 Desktop 不显示。
 - 在「设置 → 关于」展示配套插件状态，并可从 npm 安装缺失项。
 
 ## 界面预览
@@ -93,23 +95,20 @@ dsh --profile web --dump-config
 
 插件会通过 `cordis.patch.yml` 接管默认侧栏；卸载后默认侧栏会恢复。
 
-### 从源码安装
+### 安装本 fork
 
-适用于调试或使用未发布改动。克隆后的目录会直接作为插件安装路径：
+本 fork 暂不发布 npm；使用本地源码安装到 Desktop profile：
 
-```powershell
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$OutputEncoding = [System.Text.Encoding]::UTF8
-Set-Location D:\Repository\deepseek-harness-plugin
-git clone https://github.com/MichengAI/dsh-codex-ui.git
-Set-Location .\dsh-codex-ui
-pnpm install --frozen-lockfile
-pnpm build
-dsh plugin --profile web add .
-dsh --profile web --dump-config
+```bash
+git clone https://github.com/ddu-studious/dsh-codex-ui.git
+cd dsh-codex-ui
+corepack pnpm install --frozen-lockfile
+corepack pnpm build
+dsh plugin --profile desktop add "$PWD"
+dsh --profile desktop --dump-config
 ```
 
-完成后重启 DSH Web 并硬刷新浏览器。不要手工复制 `dist`；本地目录安装会同时读取包信息和 `cordis.patch.yml`。
+完成后重启自有 DSH Desktop。不要手工复制 `dist`；本地目录安装会同时读取包信息和 `cordis.patch.yml`。
 
 ## 使用
 
@@ -123,7 +122,7 @@ dsh --profile web --dump-config
 | 置顶项目 | 拖到「置顶」区域，或在项目菜单中选择「置顶项目」。 |
 | 管理会话 | 打开会话菜单，进行重命名、置顶、未读、归档、派生、复制或删除。 |
 | 跳转轮次 | 使用当前会话左侧的轮次刻度跳转到对应提问。 |
-| 打开工作区终端 | 在支持该能力的 DSH Desktop 中，点击会话标题栏右侧的终端按钮。 |
+| 打开工作区终端 | 点击会话标题栏右侧的终端按钮，或按 `` Ctrl+` ``，在应用底部展开当前工作区 PTY。 |
 | 查看连接器 | 打开「设置 → 连接器」。不会展示地址、命令或凭证。 |
 | 查看配套插件 | 打开「设置 → 关于」，安装或更新各个配套插件。 |
 
@@ -139,7 +138,8 @@ dsh --profile web --dump-config
 | 会话记录 | DSH 宿主服务 | 本插件不改写 |
 
 - 本插件只使用 DSH 公开插槽和服务。
-- 终端按钮只向公开的 `desktopWindow.openSessionTerminal(sessionId)` 传会话 ID；工作目录由 Desktop Host 解析，不接受路径或命令。
+- UI 只传会话 ID、PTY 尺寸、终端输入和不透明 terminal ID；工作目录由 Desktop Host 根据 live session 解析，renderer 不能提交路径或启动命令。
+- PTY 仅在 Desktop 同源、已认证的私有接口中读写；收起面板会保留当前会话终端，显式点击停止才会终止进程。
 - 不修改宿主源码或会话数据模型。
 - 归档会话的永久删除由 `@michengai/dsh-archive-manager` 提供。
 - 连接器目录不会展示地址、命令或凭证。

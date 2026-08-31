@@ -8,11 +8,13 @@ This changelog records recent releases of DSH Codex UI and its one-click install
 
 ### Added
 
-- Added a Codex-style terminal button to the conversation header. It appears only when a new DSH Desktop generation advertises the `sessionTerminal` capability and opens the current workspace through the public `desktopWindow.openSessionTerminal(sessionId)` action.
+- Merged the original PR #5: the sidebar now reuses the host workspace background token in light and dark themes.
+- Merged the terminal-entry foundation from the original PR #6 and replaced the external-terminal action with an in-app PTY, including live input/output, fit-to-panel sizing, `` Ctrl+` ``, retained hidden sessions, and explicit termination.
+- The terminal entry appears only when our DSH Desktop fork advertises `embeddedSessionTerminal`.
 
 ### Safety
 
-- Codex UI passes only the session id. It never accepts or sends a working directory or command; DSH Desktop resolves the directory from the live session inside the Host.
+- Codex UI never accepts a working directory or startup command. DSH Desktop resolves the directory from the live session, while interaction uses only opaque terminal ids and bounded same-origin operations.
 
 ## 0.2.94 — 2026-08-30
 

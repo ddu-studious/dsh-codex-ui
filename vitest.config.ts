@@ -29,6 +29,7 @@ export default defineConfig({
   plugins: [stripMissingSourcemap],
   test: {
     environment: 'jsdom',
+    setupFiles: ['./tests/setup.ts'],
     include: ['tests/**/*.spec.ts'],
     server: {
       deps: {

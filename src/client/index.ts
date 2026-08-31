@@ -16,7 +16,10 @@ import { observePermissionLabels } from './permission-labels.ts'
 import { observeSlimSidebar } from './sidebar-width.ts'
 import { observeConversationHeader } from './conversation-header.ts'
 import { TurnNavigator } from './TurnNavigator.tsx'
-import { DesktopTerminalButton } from './DesktopTerminalButton.tsx'
+import {
+  DesktopTerminalButton,
+  type DesktopTerminalService,
+} from './DesktopTerminalButton.tsx'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotMap {
@@ -77,9 +80,8 @@ function hasStartSession(value: unknown): value is UiWorkspaceService {
   return value !== null && typeof value === 'object' && 'startSession' in value && typeof value.startSession === 'function'
 }
 
-type DesktopSessionTerminalService = {
-  readonly capabilities: { readonly sessionTerminal: true }
-  openSessionTerminal(sessionId: string): Promise<void>
+type DesktopSessionTerminalService = DesktopTerminalService & {
+  readonly capabilities: { readonly embeddedSessionTerminal: true }
 }
 
 function supportsDesktopSessionTerminal(value: unknown): value is DesktopSessionTerminalService {
@@ -87,10 +89,18 @@ function supportsDesktopSessionTerminal(value: unknown): value is DesktopSession
   const capabilities = value.capabilities
   return capabilities !== null
     && typeof capabilities === 'object'
-    && 'sessionTerminal' in capabilities
-    && capabilities.sessionTerminal === true
+    && 'embeddedSessionTerminal' in capabilities
+    && capabilities.embeddedSessionTerminal === true
     && 'openSessionTerminal' in value
     && typeof value.openSessionTerminal === 'function'
+    && 'readSessionTerminal' in value
+    && typeof value.readSessionTerminal === 'function'
+    && 'writeSessionTerminal' in value
+    && typeof value.writeSessionTerminal === 'function'
+    && 'resizeSessionTerminal' in value
+    && typeof value.resizeSessionTerminal === 'function'
+    && 'closeSessionTerminal' in value
+    && typeof value.closeSessionTerminal === 'function'
 }
 
 /** Archive Manager replaces the official ui-workspace row with this optional service. */
@@ -150,7 +160,7 @@ export function apply(ctx: ClientContext): void {
       order: 80,
       locale: NS,
       inject: () => ({
-        openTerminal: (sessionId: string) => desktopWindow.openSessionTerminal(sessionId),
+        terminal: desktopWindow,
       }),
     }, DesktopTerminalButton))
   })

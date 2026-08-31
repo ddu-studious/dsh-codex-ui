@@ -18,7 +18,11 @@ export default [
     platform: 'browser',
     target: 'es2022',
     // React 由 DSH 的客户端模块表提供；内联会生成第二份 React 实例，导致 Hooks 失效。
-    deps: { neverBundle: ['react', 'react/jsx-runtime', '@deepseek-ai/dsh-client-ui-primitives'] },
+    deps: {
+      neverBundle: ['react', 'react/jsx-runtime', '@deepseek-ai/dsh-client-ui-primitives'],
+      alwaysBundle: ['@xterm/xterm', '@xterm/addon-fit'],
+      onlyBundle: ['@xterm/xterm', '@xterm/addon-fit', 'react-dom', 'scheduler'],
+    },
     define: {
       'process.env.NODE_ENV': JSON.stringify(buildMode),
       'import.meta.env.MODE': JSON.stringify(buildMode),

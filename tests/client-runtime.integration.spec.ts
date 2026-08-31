@@ -7,6 +7,21 @@ import { CodexSidebar } from '../src/client/CodexSidebar.tsx'
 import { ConnectorsSection } from '../src/client/ConnectorsSection.tsx'
 import { DesktopTerminalButton } from '../src/client/DesktopTerminalButton.tsx'
 
+vi.mock('@xterm/xterm', () => ({
+  Terminal: class {
+    cols = 80
+    rows = 24
+    loadAddon() {}
+    open() {}
+    focus() {}
+    reset() {}
+    write() {}
+    dispose() {}
+    onData() { return { dispose() {} } }
+  },
+}))
+vi.mock('@xterm/addon-fit', () => ({ FitAddon: class { fit() {} dispose() {} } }))
+
 const createRoot = (createRequire(import.meta.url)('react-dom/client') as {
   createRoot: (container: Element) => { render: (node: ReactNode) => void; unmount: () => void }
 }).createRoot
@@ -15,25 +30,33 @@ let runtime: SlotTestRuntime | undefined
 
 afterEach(async () => { await runtime?.dispose() })
 
-test('会话终端按钮传递当前 sessionId，并在失败时提供可见反馈', async () => {
+test('会话终端按钮在应用内展开面板，并在连接失败时提供可见反馈', async () => {
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
-  const openTerminal = vi.fn(async () => { throw new Error('unavailable') })
+  const terminal = {
+    openSessionTerminal: vi.fn(async () => { throw new Error('unavailable') }),
+    readSessionTerminal: vi.fn(),
+    writeSessionTerminal: vi.fn(async () => {}),
+    resizeSessionTerminal: vi.fn(async () => {}),
+    closeSessionTerminal: vi.fn(async () => {}),
+  }
   try {
     await act(async () => {
       root.render(createElement(DesktopTerminalButton, {
         sessionId: 'session-current',
         t: ((key: string) => key) as never,
-        openTerminal,
+        terminal,
       } as never))
     })
     const button = container.querySelector<HTMLButtonElement>('.dcu-session-terminal-button')
     await act(async () => { button?.click(); await Promise.resolve(); await Promise.resolve() })
 
-    expect(openTerminal).toHaveBeenCalledWith('session-current')
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe('terminal.failed')
-    expect(button?.dataset.error).toBe('true')
+    expect(document.querySelector('.dcu-terminal-panel')).not.toBeNull()
+    expect(terminal.openSessionTerminal).toHaveBeenCalledWith('session-current', 80, 24)
+    await vi.waitFor(() => {
+      expect(document.querySelector('.dcu-terminal-state')?.textContent).toBe('terminal.failed')
+    })
   } finally {
     await act(async () => { root.unmount() })
     container.remove()
@@ -57,8 +80,12 @@ test('终端入口仅在 Desktop 原生窗口服务存在时注册', async () =>
   expect(runtime.slots.entries('conversation.session.header.utilities')).toHaveLength(1)
 
   runtime.provide('desktopWindow', {
-    capabilities: { sessionTerminal: true },
-    openSessionTerminal: async () => {},
+    capabilities: { embeddedSessionTerminal: true },
+    openSessionTerminal: async () => ({ terminalId: '00000000-0000-4000-8000-000000000000', pid: 42 }),
+    readSessionTerminal: async (_terminalId: string, cursor: number) => ({ data: '', cursor, reset: false, exited: true, exitCode: 0, signal: null }),
+    writeSessionTerminal: async () => {},
+    resizeSessionTerminal: async () => {},
+    closeSessionTerminal: async () => {},
   })
   await vi.waitFor(() => {
     expect(runtime?.slots.entries('conversation.session.header.utilities')).toHaveLength(2)
